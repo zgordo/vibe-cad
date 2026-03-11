@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VibeCAD — Natural Language CADquery Modeler</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header id="topbar">
+  <div class="logo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+      <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5"/>
+      <polygon points="12 2 12 22" opacity=".4"/><polygon points="2 8.5 22 8.5" opacity=".4"/><polygon points="2 15.5 22 15.5" opacity=".4"/>
+    </svg>
+    VibeCAD <span class="logo-sub">/ CadQuery modeler</span>
+  </div>
+  <div class="spacer"></div>
+  <div class="toolbar">
+    <div id="ai-pill" class="ai-pill off" title="Toggle AI mode">REGEX</div>
+    <button class="tbtn" id="btn-wireframe">Wireframe</button>
+    <button class="tbtn" id="btn-reset">Reset View</button>
+    <button class="tbtn" id="btn-undo">Undo</button>
+    <button class="tbtn" id="btn-save">Save ↓</button>
+    <button class="tbtn" id="btn-load">Load ↑</button>
+    <button class="tbtn danger" id="btn-clear">Clear</button>
+    <button class="tbtn tbtn-primary" id="btn-export">Export .py</button>
+    <button class="tbtn" id="btn-cq-render">Render CQ</button>
+    <button class="tbtn" id="btn-settings">⚙</button>
+  </div>
+</header>
+
+<div id="main">
+  <aside id="chat-panel">
+    <div class="panel-header"><div class="dot"></div> Vibe Interface</div>
+    <div id="presets">
+      <button class="preset-btn" data-p="a 50mm cube">cube</button>
+      <button class="preset-btn" data-p="sphere radius 30">sphere</button>
+      <button class="preset-btn" data-p="cylinder radius 15 height 50">cylinder</button>
+      <button class="preset-btn" data-p="torus R20 tube 5">torus</button>
+      <button class="preset-btn" data-p="cone radius 25 height 40">cone</button>
+      <button class="preset-btn" data-p="hollow cylinder radius 20 height 60 wall 3">pipe</button>
+      <button class="preset-btn" data-p="box 60x30x15 rounded edges">bracket</button>
+      <button class="preset-btn" data-p="box 50x50x20 with a hole through the center">box+hole</button>
+    </div>
+    <div id="messages">
+      <div class="welcome">
+        <div class="welcome-icon">⬡</div>
+        <strong>Welcome to VibeCAD</strong><br><br>
+        Describe your shape in plain English, click a preset, or choose a Template.<br><br>
+        <em>Enable AI mode (⚙) for complex geometry.</em>
+      </div>
+    </div>
+    <div id="input-area">
+      <textarea id="vibe-input" placeholder="Describe your shape… (Enter to send)"></textarea>
+      <div id="btn-col">
+        <button id="deep-btn" title="Deep Build — multi-pass AI planning + code generation">⚡</button>
+        <button id="send-btn">↑</button>
+      </div>
+    </div>
+  </aside>
+
+  <div id="viewport">
+    <canvas id="three-canvas"></canvas>
+    <div class="vp-label" id="vp-mode"></div>
+    <div class="vp-label" id="vp-count">0 shapes</div>
+    <div class="vp-label" id="vp-hint">drag · scroll · right-drag pan · click shape to edit</div>
+    <div id="vp-status"></div>
+  </div>
+
+  <aside id="right-panel">
+    <div class="rtab-bar">
+      <button class="rtab active" data-t="code">Code</button>
+      <button class="rtab" data-t="history">History</button>
+      <button class="rtab" data-t="templates">Templates</button>
+      <button class="rtab" data-t="bom">BOM</button>
+    </div>
+    <div class="rtab-content active" id="rtab-code">
+      <div id="code-hdr">
+        <span>CadQuery Python</span>
+        <button class="cbtn" id="btn-copy">Copy</button>
+      </div>
+      <pre id="code-display"><span class="cm"># VibeCAD — CadQuery Code Generator
+# Describe your shape in the chat →
+# Generated Python will appear here.</span></pre>
+    </div>
+    <div class="rtab-content" id="rtab-history">
+      <div id="history-list"><div class="history-empty">No shapes yet</div></div>
+    </div>
+    <div class="rtab-content" id="rtab-templates">
+      <div id="research-bar">
+        <input id="research-input" class="sg-input" placeholder="Research a component…" style="flex:1;font-size:11px;min-width:0">
+        <button id="research-btn" class="cbtn">Research →</button>
+      </div>
+      <div id="template-grid"></div>
+      <div id="session-tmpl-section" style="display:none">
+        <div class="pe-section" style="padding:6px 8px;margin:0">Session Templates</div>
+        <div id="session-tmpl-grid"></div>
+      </div>
+    </div>
+    <div class="rtab-content" id="rtab-bom">
+      <div class="bom-hdr">
+        <span>Bill of Materials</span>
+        <div class="bom-actions">
+          <button class="cbtn" id="btn-bom-csv">CSV</button>
+          <button class="cbtn" id="btn-bom-print">Print</button>
+        </div>
+      </div>
+      <div id="bom-table-wrap"><div class="bom-empty">No shapes yet. Add shapes to populate the BOM.</div></div>
+    </div>
+  </aside>
+</div>
+
+<!-- Floating param editor -->
+<div id="param-editor">
+  <div class="pe-hdr"><span id="pe-title">Edit Shape</span><button id="pe-close">✕</button></div>
+  <div id="pe-fields"></div>
+  <div class="pe-actions">
+    <button class="pe-apply" id="pe-apply">Apply</button>
+    <button class="pe-del" id="pe-delete">Delete</button>
+  </div>
+</div>
+
+<input type="file" id="file-load" accept=".vcad,.json" style="display:none">
+
+<!-- Settings modal -->
+<div id="settings-modal">
+  <div class="modal-box">
+    <div class="modal-hdr"><span>⚙ Settings</span><button id="close-modal">✕</button></div>
+    <div class="modal-body">
+      <div class="sg">
+        <div class="sg-label">Anthropic API Key</div>
+        <input type="password" id="api-key-input" class="sg-input" placeholder="sk-ant-api03-…">
+        <div class="sg-hint">Stored in localStorage. Sent only to Anthropic's API directly from your browser.</div>
+      </div>
+      <div class="sg">
+        <div class="sg-label">AI Model</div>
+        <select id="model-select" class="sg-select">
+          <option value="claude-opus-4-6">claude-opus-4-6 (most capable)</option>
+          <option value="claude-sonnet-4-6" selected>claude-sonnet-4-6 (fast, recommended)</option>
+          <option value="claude-haiku-4-5-20251001">claude-haiku-4-5-20251001 (fastest)</option>
+        </select>
+      </div>
+      <div class="sg">
+        <label class="sg-toggle">
+          <span class="toggle-switch">
+            <input type="checkbox" id="use-ai-toggle">
+            <div class="toggle-track"></div><div class="toggle-thumb"></div>
+          </span>
+          Enable AI (Claude) for shape generation
+        </label>
+        <div class="sg-hint">When on, messages go to Claude for accurate CadQuery code. Requires API key.</div>
+      </div>
+      <div class="sg">
+        <div class="sg-label">AI Response Mode</div>
+        <div class="radio-group">
+          <label><input type="radio" name="ai-mode" id="ai-mode-replace" value="replace" checked> Replace scene</label>
+          <label><input type="radio" name="ai-mode" id="ai-mode-add" value="add"> Add to scene</label>
+        </div>
+        <div class="sg-hint">Replace: Claude generates the full updated model each time. Add: shapes are appended.</div>
+      </div>
+      <button class="tbtn tbtn-primary" id="save-settings" style="width:100%;margin-top:4px">Save Settings</button>
+    </div>
+  </div>
+</div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.163.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.163.0/examples/jsm/"}}
+</script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
